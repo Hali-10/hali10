@@ -1,10 +1,825 @@
 <!DOCTYPE html>
-<html lang="vi"><head>
+<html lang="vi"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxNzQyNjUwNjE0MTgzMjExMDQzNCIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzJmYjFjMWQ2MjA3ZjcxNjZfNTk5MjE2OTJfaW5kZXguaHRtbC05MDcifSwiZXhwIjoxNzk2MDU2NzMyLCJpYXQiOjE3OTYwNTMxMzIsImFsZyI6IlJTMjU2In0.Fwjwt5ANHkzkojUGgi9QgTj1VCgpEfdd8LlgX2d_4lsLQYOFdaG_9pSR1c3OC9GNBKlVMOsOKxAC0SxDo_iVrwe1hjDUp40jXoCLpNdziBEj8o3FA3g4BZ3_SNP-axhvuRV_a7zXNNgUgNycMTLdI8tV3jtRKvOj4zgEAnwk7-Dq40b0pzvQBQAhNRv1X5RlqJg1j74oMZoVIwjKWyYh6PNiR16lpYqzOrJDGIJ-mR40gytSVBjpKZQNLqr6UeUoXoOIkJBkQreDvhjq8SH-lJSdVtbzBTZ0xw53j9bzOnRZBv5WHn6zJBPTGSlpmp3lMtJW12PWiUB0iHodsxAlCg","c_2fb1c1d6207f7166_59921692_index.html-907")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hali_10 — Tổng Hợp Chat, Lệnh, Trang Phục &amp; Profile</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
@@ -360,6 +1175,12 @@
     .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .line-clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
+    /* Relationship SVG Pill Styling */
+    .rel-label-bg { fill: #ffffff; stroke: #38bdf8; stroke-width: 1.4; }
+    .rel-label-text { fill: #0c3b5e; font-size: 11px; font-weight: 700; font-family: "Be Vietnam Pro", Inter, sans-serif; }
+    body.theme-dark .rel-label-bg { fill: #1f4563; stroke: #7cddff; }
+    body.theme-dark .rel-label-text { fill: #f0f9ff; }
+
     /* Hide admin controls for public visitors when Cloud mode is active */
     body.cloud-visitor .admin-only { display: none !important; }
 
@@ -369,8 +1190,8 @@
     ::-webkit-scrollbar-thumb { background: #38bdf8; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #0284c7; }
   </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:"Be Vietnam Pro", Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.bottom-0{bottom:0px}.bottom-12{bottom:3rem}.bottom-14{bottom:3.5rem}.bottom-16{bottom:4rem}.bottom-5{bottom:1.25rem}.left-0{left:0px}.left-3{left:0.75rem}.left-3\.5{left:0.875rem}.left-4{left:1rem}.left-\[14\%\]{left:14%}.left-\[18\%\]{left:18%}.left-\[20\%\]{left:20%}.left-\[28\%\]{left:28%}.left-\[40\%\]{left:40%}.left-\[60\%\]{left:60%}.left-\[8\%\]{left:8%}.right-0{right:0px}.right-16{right:4rem}.right-3\.5{right:0.875rem}.right-4{right:1rem}.right-5{right:1.25rem}.right-\[12\%\]{right:12%}.right-\[18\%\]{right:18%}.right-\[24\%\]{right:24%}.right-\[30\%\]{right:30%}.top-0{top:0px}.top-1\/2{top:50%}.top-10{top:2.5rem}.top-12{top:3rem}.top-14{top:3.5rem}.top-16{top:4rem}.top-20{top:5rem}.top-24{top:6rem}.top-28{top:7rem}.top-3\.5{top:0.875rem}.top-32{top:8rem}.top-5{top:1.25rem}.top-6{top:1.5rem}.top-7{top:1.75rem}.top-8{top:2rem}.right-3{right:0.75rem}.top-3{top:0.75rem}.z-10{z-index:10}.z-20{z-index:20}.z-40{z-index:40}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.mx-auto{margin-left:auto;margin-right:auto}.-mt-6{margin-top:-1.5rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.mb-3{margin-bottom:0.75rem}.mb-3\.5{margin-bottom:0.875rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-7{margin-bottom:1.75rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-12{margin-top:3rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.mt-3\.5{margin-top:0.875rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.ml-0\.5{margin-left:0.125rem}.mt-auto{margin-top:auto}.line-clamp-1{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1}.line-clamp-3{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.inline-grid{display:inline-grid}.hidden{display:none}.aspect-\[4\/3\]{aspect-ratio:4/3}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-16{height:4rem}.h-2\.5{height:0.625rem}.h-20{height:5rem}.h-3{height:0.75rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-60{height:15rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-48{max-height:12rem}.max-h-52{max-height:13rem}.max-h-60{max-height:15rem}.max-h-72{max-height:18rem}.max-h-\[90vh\]{max-height:90vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-16{width:4rem}.w-2\.5{width:0.625rem}.w-3{width:0.75rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[200\%\]{width:200%}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-6xl{max-width:72rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-3{--tw-translate-y:0.75rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.rotate-180{--tw-rotate:180deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-6{gap:1.5rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-cyan-300{--tw-border-opacity:1;border-color:rgb(103 232 249 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-sky-100{--tw-border-opacity:1;border-color:rgb(224 242 254 / var(--tw-border-opacity, 1))}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253 / var(--tw-border-opacity, 1))}.border-sky-200\/80{border-color:rgb(186 230 253 / 0.8)}.border-sky-200\/90{border-color:rgb(186 230 253 / 0.9)}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.border-sky-400\/40{border-color:rgb(56 189 248 / 0.4)}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-white\/35{border-color:rgb(255 255 255 / 0.35)}.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.border-white\/80{border-color:rgb(255 255 255 / 0.8)}.bg-cyan-100{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.bg-cyan-50{--tw-bg-opacity:1;background-color:rgb(236 254 255 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-ocean-900{--tw-bg-opacity:1;background-color:rgb(12 59 94 / var(--tw-bg-opacity, 1))}.bg-ocean-900\/55{background-color:rgb(12 59 94 / 0.55)}.bg-ocean-900\/75{background-color:rgb(12 59 94 / 0.75)}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.bg-sky-100\/85{background-color:rgb(224 242 254 / 0.85)}.bg-sky-100\/90{background-color:rgb(224 242 254 / 0.9)}.bg-sky-50{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.bg-sky-50\/40{background-color:rgb(240 249 255 / 0.4)}.bg-sky-50\/50{background-color:rgb(240 249 255 / 0.5)}.bg-sky-50\/60{background-color:rgb(240 249 255 / 0.6)}.bg-sky-50\/70{background-color:rgb(240 249 255 / 0.7)}.bg-sky-50\/80{background-color:rgb(240 249 255 / 0.8)}.bg-sky-50\/85{background-color:rgb(240 249 255 / 0.85)}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/65{background-color:rgb(255 255 255 / 0.65)}.bg-white\/85{background-color:rgb(255 255 255 / 0.85)}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-ocean-900\/70{background-color:rgb(12 59 94 / 0.7)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.bg-gradient-to-t{background-image:linear-gradient(to top, var(--tw-gradient-stops))}.from-sky-200{--tw-gradient-from:#bae6fd var(--tw-gradient-from-position);--tw-gradient-to:rgb(186 230 253 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-400{--tw-gradient-from:#38bdf8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(56 189 248 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-ocean-900\/50{--tw-gradient-from:rgb(12 59 94 / 0.5) var(--tw-gradient-from-position);--tw-gradient-to:rgb(12 59 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-cyan-100{--tw-gradient-to:#cffafe var(--tw-gradient-to-position)}.to-cyan-500{--tw-gradient-to:#06b6d4 var(--tw-gradient-to-position)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.object-cover{object-fit:cover}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-14{padding-top:3.5rem;padding-bottom:3.5rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-16{padding-bottom:4rem}.pb-20{padding-bottom:5rem}.pl-11{padding-left:2.75rem}.pr-1{padding-right:0.25rem}.pr-4{padding-right:1rem}.pt-1{padding-top:0.25rem}.pt-10{padding-top:2.5rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-3\.5{padding-top:0.875rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.font-sans{font-family:"Be Vietnam Pro", Inter, system-ui, sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-ocean-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-ocean-800{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.text-ocean-900{--tw-text-opacity:1;color:rgb(12 59 94 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-sky-50\/95{color:rgb(240 249 255 / 0.95)}.text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-ocean-700\/80{color:rgb(3 105 161 / 0.8)}.text-ocean-800\/90{color:rgb(7 89 133 / 0.9)}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.underline-offset-4{text-underline-offset:4px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.placeholder-sky-400::placeholder{--tw-placeholder-opacity:1;color:rgb(56 189 248 / var(--tw-placeholder-opacity, 1))}.opacity-0{opacity:0}.opacity-35{opacity:0.35}.opacity-80{opacity:0.8}.opacity-85{opacity:0.85}.opacity-90{opacity:0.9}.opacity-70{opacity:0.7}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sky-200\/40{--tw-shadow-color:rgb(186 230 253 / 0.4);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-300\/50{--tw-shadow-color:rgb(125 211 252 / 0.5);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-300\/60{--tw-shadow-color:rgb(125 211 252 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.drop-shadow-sm{--tw-drop-shadow:drop-shadow(0 1px 1px rgb(0 0 0 / 0.05));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-500{transition-duration:500ms}.selection\:bg-sky-200 *::selection{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.selection\:text-sky-900 *::selection{--tw-text-opacity:1;color:rgb(12 74 110 / var(--tw-text-opacity, 1))}.selection\:bg-sky-200::selection{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.selection\:text-sky-900::selection{--tw-text-opacity:1;color:rgb(12 74 110 / var(--tw-text-opacity, 1))}.hover\:border-sky-300:hover{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.hover\:bg-cyan-100:hover{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-100:hover{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-200:hover{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-50:hover{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-50\/80:hover{background-color:rgb(240 249 255 / 0.8)}.hover\:bg-sky-600:hover{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/30:hover{background-color:rgb(255 255 255 / 0.3)}.hover\:from-sky-600:hover{--tw-gradient-from:#0284c7 var(--tw-gradient-from-position);--tw-gradient-to:rgb(2 132 199 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-cyan-600:hover{--tw-gradient-to:#0891b2 var(--tw-gradient-to-position)}.hover\:text-sky-700:hover{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.hover\:text-sky-800:hover{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-sky-400:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(56 189 248 / var(--tw-ring-opacity, 1))}.group:hover .group-hover\:scale-105{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:left-10{left:2.5rem}.sm\:left-12{left:3rem}.sm\:left-8{left:2rem}.sm\:left-\[22\%\]{left:22%}.sm\:right-12{right:3rem}.sm\:right-28{right:7rem}.sm\:top-6{top:1.5rem}.sm\:col-span-1{grid-column:span 1 / span 1}.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:col-span-3{grid-column:span 3 / span 3}.sm\:col-span-7{grid-column:span 7 / span 7}.sm\:inline{display:inline}.sm\:flex{display:flex}.sm\:h-14{height:3.5rem}.sm\:h-16{height:4rem}.sm\:h-20{height:5rem}.sm\:h-24{height:6rem}.sm\:h-72{height:18rem}.sm\:w-12{width:3rem}.sm\:w-14{width:3.5rem}.sm\:w-16{width:4rem}.sm\:w-20{width:5rem}.sm\:w-36{width:9rem}.sm\:w-auto{width:auto}.sm\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:pb-24{padding-bottom:6rem}.sm\:pt-12{padding-top:3rem}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:order-2{order:2}.md\:order-3{order:3}.md\:flex{display:flex}.md\:h-16{height:4rem}.md\:w-auto{width:auto}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:flex-nowrap{flex-wrap:nowrap}.md\:py-0{padding-top:0px;padding-bottom:0px}}@media (min-width: 1024px){.lg\:inline{display:inline}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}@media (min-width: 1280px){.xl\:inline{display:inline}}</style></head>
-<body class="font-sans antialiased selection:bg-sky-200 selection:text-sky-900">
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:"Be Vietnam Pro", Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.bottom-0{bottom:0px}.bottom-12{bottom:3rem}.bottom-14{bottom:3.5rem}.bottom-16{bottom:4rem}.bottom-5{bottom:1.25rem}.left-0{left:0px}.left-3{left:0.75rem}.left-3\.5{left:0.875rem}.left-4{left:1rem}.left-\[14\%\]{left:14%}.left-\[18\%\]{left:18%}.left-\[20\%\]{left:20%}.left-\[28\%\]{left:28%}.left-\[40\%\]{left:40%}.left-\[60\%\]{left:60%}.left-\[8\%\]{left:8%}.right-0{right:0px}.right-16{right:4rem}.right-3\.5{right:0.875rem}.right-4{right:1rem}.right-5{right:1.25rem}.right-\[12\%\]{right:12%}.right-\[18\%\]{right:18%}.right-\[24\%\]{right:24%}.right-\[30\%\]{right:30%}.top-0{top:0px}.top-1\/2{top:50%}.top-10{top:2.5rem}.top-12{top:3rem}.top-14{top:3.5rem}.top-16{top:4rem}.top-20{top:5rem}.top-24{top:6rem}.top-28{top:7rem}.top-3\.5{top:0.875rem}.top-32{top:8rem}.top-5{top:1.25rem}.top-6{top:1.5rem}.top-7{top:1.75rem}.top-8{top:2rem}.bottom-2\.5{bottom:0.625rem}.right-3{right:0.75rem}.top-3{top:0.75rem}.z-10{z-index:10}.z-20{z-index:20}.z-40{z-index:40}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.mx-auto{margin-left:auto;margin-right:auto}.-mt-6{margin-top:-1.5rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.mb-3{margin-bottom:0.75rem}.mb-3\.5{margin-bottom:0.875rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mb-7{margin-bottom:1.75rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-12{margin-top:3rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.mt-3\.5{margin-top:0.875rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.ml-0\.5{margin-left:0.125rem}.mt-auto{margin-top:auto}.line-clamp-1{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1}.line-clamp-3{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.line-clamp-4{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.inline-grid{display:inline-grid}.hidden{display:none}.aspect-\[4\/3\]{aspect-ratio:4/3}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-16{height:4rem}.h-2\.5{height:0.625rem}.h-20{height:5rem}.h-3{height:0.75rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-60{height:15rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-48{max-height:12rem}.max-h-52{max-height:13rem}.max-h-60{max-height:15rem}.max-h-72{max-height:18rem}.max-h-\[90vh\]{max-height:90vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-16{width:4rem}.w-2\.5{width:0.625rem}.w-3{width:0.75rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[200\%\]{width:200%}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-6xl{max-width:72rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-3{--tw-translate-y:0.75rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-6{gap:1.5rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-visible{overflow:visible}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-cyan-300{--tw-border-opacity:1;border-color:rgb(103 232 249 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-sky-100{--tw-border-opacity:1;border-color:rgb(224 242 254 / var(--tw-border-opacity, 1))}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253 / var(--tw-border-opacity, 1))}.border-sky-200\/80{border-color:rgb(186 230 253 / 0.8)}.border-sky-200\/90{border-color:rgb(186 230 253 / 0.9)}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.border-sky-400\/40{border-color:rgb(56 189 248 / 0.4)}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-white\/35{border-color:rgb(255 255 255 / 0.35)}.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.border-white\/80{border-color:rgb(255 255 255 / 0.8)}.bg-cyan-100{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.bg-cyan-50{--tw-bg-opacity:1;background-color:rgb(236 254 255 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-ocean-900{--tw-bg-opacity:1;background-color:rgb(12 59 94 / var(--tw-bg-opacity, 1))}.bg-ocean-900\/55{background-color:rgb(12 59 94 / 0.55)}.bg-ocean-900\/75{background-color:rgb(12 59 94 / 0.75)}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.bg-sky-100\/85{background-color:rgb(224 242 254 / 0.85)}.bg-sky-100\/90{background-color:rgb(224 242 254 / 0.9)}.bg-sky-50{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.bg-sky-50\/40{background-color:rgb(240 249 255 / 0.4)}.bg-sky-50\/50{background-color:rgb(240 249 255 / 0.5)}.bg-sky-50\/60{background-color:rgb(240 249 255 / 0.6)}.bg-sky-50\/70{background-color:rgb(240 249 255 / 0.7)}.bg-sky-50\/80{background-color:rgb(240 249 255 / 0.8)}.bg-sky-50\/85{background-color:rgb(240 249 255 / 0.85)}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/65{background-color:rgb(255 255 255 / 0.65)}.bg-white\/85{background-color:rgb(255 255 255 / 0.85)}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-ocean-900\/65{background-color:rgb(12 59 94 / 0.65)}.bg-ocean-900\/70{background-color:rgb(12 59 94 / 0.7)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.bg-gradient-to-t{background-image:linear-gradient(to top, var(--tw-gradient-stops))}.from-sky-200{--tw-gradient-from:#bae6fd var(--tw-gradient-from-position);--tw-gradient-to:rgb(186 230 253 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-400{--tw-gradient-from:#38bdf8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(56 189 248 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-ocean-900\/40{--tw-gradient-from:rgb(12 59 94 / 0.4) var(--tw-gradient-from-position);--tw-gradient-to:rgb(12 59 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-ocean-900\/50{--tw-gradient-from:rgb(12 59 94 / 0.5) var(--tw-gradient-from-position);--tw-gradient-to:rgb(12 59 94 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-cyan-100{--tw-gradient-to:#cffafe var(--tw-gradient-to-position)}.to-cyan-500{--tw-gradient-to:#06b6d4 var(--tw-gradient-to-position)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.object-cover{object-fit:cover}.p-0\.5{padding:0.125rem}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-14{padding-top:3.5rem;padding-bottom:3.5rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-16{padding-bottom:4rem}.pb-20{padding-bottom:5rem}.pb-4{padding-bottom:1rem}.pl-11{padding-left:2.75rem}.pr-1{padding-right:0.25rem}.pr-4{padding-right:1rem}.pt-1{padding-top:0.25rem}.pt-10{padding-top:2.5rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-3\.5{padding-top:0.875rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.font-sans{font-family:"Be Vietnam Pro", Inter, system-ui, sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-ocean-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-ocean-800{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.text-ocean-900{--tw-text-opacity:1;color:rgb(12 59 94 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-sky-50\/95{color:rgb(240 249 255 / 0.95)}.text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-ocean-700\/80{color:rgb(3 105 161 / 0.8)}.text-ocean-800\/90{color:rgb(7 89 133 / 0.9)}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.underline-offset-4{text-underline-offset:4px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.placeholder-sky-400::placeholder{--tw-placeholder-opacity:1;color:rgb(56 189 248 / var(--tw-placeholder-opacity, 1))}.opacity-0{opacity:0}.opacity-35{opacity:0.35}.opacity-80{opacity:0.8}.opacity-85{opacity:0.85}.opacity-90{opacity:0.9}.opacity-100{opacity:1}.opacity-70{opacity:0.7}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sky-200\/40{--tw-shadow-color:rgb(186 230 253 / 0.4);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-300\/50{--tw-shadow-color:rgb(125 211 252 / 0.5);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-300\/60{--tw-shadow-color:rgb(125 211 252 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.drop-shadow-sm{--tw-drop-shadow:drop-shadow(0 1px 1px rgb(0 0 0 / 0.05));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-500{transition-duration:500ms}.selection\:bg-sky-200 *::selection{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.selection\:text-sky-900 *::selection{--tw-text-opacity:1;color:rgb(12 74 110 / var(--tw-text-opacity, 1))}.selection\:bg-sky-200::selection{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.selection\:text-sky-900::selection{--tw-text-opacity:1;color:rgb(12 74 110 / var(--tw-text-opacity, 1))}.hover\:border-sky-300:hover{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.hover\:bg-cyan-100:hover{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-100:hover{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-200:hover{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-50:hover{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-50\/80:hover{background-color:rgb(240 249 255 / 0.8)}.hover\:bg-sky-600:hover{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/30:hover{background-color:rgb(255 255 255 / 0.3)}.hover\:from-sky-600:hover{--tw-gradient-from:#0284c7 var(--tw-gradient-from-position);--tw-gradient-to:rgb(2 132 199 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-cyan-600:hover{--tw-gradient-to:#0891b2 var(--tw-gradient-to-position)}.hover\:text-sky-700:hover{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.hover\:text-sky-800:hover{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-sky-400:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(56 189 248 / var(--tw-ring-opacity, 1))}.group:hover .group-hover\:scale-105{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:left-10{left:2.5rem}.sm\:left-12{left:3rem}.sm\:left-8{left:2rem}.sm\:left-\[22\%\]{left:22%}.sm\:right-12{right:3rem}.sm\:right-28{right:7rem}.sm\:top-6{top:1.5rem}.sm\:col-span-1{grid-column:span 1 / span 1}.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:col-span-3{grid-column:span 3 / span 3}.sm\:col-span-7{grid-column:span 7 / span 7}.sm\:inline{display:inline}.sm\:flex{display:flex}.sm\:h-14{height:3.5rem}.sm\:h-16{height:4rem}.sm\:h-20{height:5rem}.sm\:h-24{height:6rem}.sm\:h-72{height:18rem}.sm\:w-12{width:3rem}.sm\:w-14{width:3.5rem}.sm\:w-16{width:4rem}.sm\:w-20{width:5rem}.sm\:w-36{width:9rem}.sm\:w-auto{width:auto}.sm\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:pb-24{padding-bottom:6rem}.sm\:pt-12{padding-top:3rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 768px){.md\:order-2{order:2}.md\:order-3{order:3}.md\:flex{display:flex}.md\:h-16{height:4rem}.md\:w-auto{width:auto}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:flex-nowrap{flex-wrap:nowrap}.md\:py-0{padding-top:0px;padding-bottom:0px}}@media (min-width: 1024px){.lg\:inline{display:inline}.lg\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}}@media (min-width: 1280px){.xl\:inline{display:inline}}</style></head>
+<body class="font-sans antialiased selection:bg-sky-200 selection:text-sky-900 animations-paused" style="">
 
   <!-- Top Navigation -->
   <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-sky-200/80 shadow-sm">
@@ -391,17 +1212,17 @@
       <!-- Right Controls: Theme Toggle right next to Animation Toggle -->
       <div class="flex items-center gap-1.5 shrink-0 md:order-3">
         <button id="toggleThemeBtn" type="button" title="Chuyển chế độ Sáng / Tối" class="h-9 w-9 inline-flex items-center justify-center rounded-xl text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
-          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="themeIcon" aria-hidden="true">☀️</span>
         </button>
 
         <button id="toggleAnimBtn" type="button" title="Bật/tắt hiệu ứng chuyển động" class="h-9 inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
           <span aria-hidden="true">🌊</span>
-          <span class="hidden xl:inline" id="animLabel">Hiệu ứng: Bật</span>
+          <span class="hidden xl:inline" id="animLabel">Hiệu ứng: Tắt</span>
         </button>
 
         <button id="openAddModalBtn" type="button" class="admin-only h-9 inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-sm shadow-sky-300/60 transition">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-          <span id="addActionLabel">Thêm Chat</span>
+          <span id="addActionLabel">Thêm Profile</span>
         </button>
 
         <button id="adminAuthBtn" type="button" title="Đăng nhập Admin hoặc cài đặt đồng bộ Cloud" class="h-9 inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs sm:text-sm font-semibold text-ocean-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
@@ -417,7 +1238,7 @@
 
       <!-- 4-Column Symmetric Section Tabs -->
       <nav aria-label="Điều hướng mục chính" class="nav-pill-wrap w-full md:w-auto md:order-2 grid grid-cols-4 md:flex items-center bg-sky-100/85 p-1 rounded-2xl border border-sky-200 gap-1">
-        <button id="tabCharBtn" type="button" class="px-1.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-sm font-bold text-center whitespace-nowrap transition bg-white text-sky-700 shadow-sm">
+        <button id="tabCharBtn" type="button" class="px-1.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-sm font-bold text-center whitespace-nowrap transition text-ocean-700 hover:text-sky-700">
           💬 Chat
         </button>
         <button id="tabCmdBtn" type="button" class="px-1.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-sm font-bold text-center whitespace-nowrap transition text-ocean-700 hover:text-sky-700">
@@ -426,7 +1247,7 @@
         <button id="tabOutfitBtn" type="button" class="px-1.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-sm font-bold text-center whitespace-nowrap transition text-ocean-700 hover:text-sky-700">
           👗 Đồ
         </button>
-        <button id="tabProfileBtn" type="button" class="px-1.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-sm font-bold text-center whitespace-nowrap transition text-ocean-700 hover:text-sky-700">
+        <button id="tabProfileBtn" type="button" class="px-1.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-sm font-bold text-center whitespace-nowrap transition bg-white text-sky-700 shadow-sm">
           🪪 Profile
         </button>
       </nav>
@@ -564,13 +1385,13 @@
       <!-- Symmetric Quick Stats Grid -->
       <div class="mt-5 max-w-3xl mx-auto grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         <button id="statCharPill" type="button" class="px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-xs sm:text-sm font-semibold transition text-center">
-          💬 <span id="statTotal">11</span> Chat
+          💬 <span id="statTotal">52</span> Chat
         </button>
         <button id="statCmdPill" type="button" class="px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-xs sm:text-sm font-semibold transition text-center">
-          📜 <span id="statCmds">0</span> Lệnh
+          📜 <span id="statCmds">21</span> Lệnh
         </button>
         <button id="statOutfitPill" type="button" class="px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-xs sm:text-sm font-semibold transition text-center">
-          👗 <span id="statOutfits">0</span> Trang phục
+          👗 <span id="statOutfits">31</span> Trang phục
         </button>
         <button id="statProfilePill" type="button" class="px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 text-xs sm:text-sm font-semibold transition text-center">
           🪪 <span id="statProfiles">0</span> Profile
@@ -598,18 +1419,18 @@
   <main class="max-w-6xl mx-auto px-4 sm:px-6 -mt-6 relative z-20 pb-16">
 
     <!-- ===================== SECTION 1: MỤC CHAT (CHARACTER + OPEN WORLD) ===================== -->
-    <div id="charSection">
+    <div id="charSection" class="hidden">
       <!-- Chat Sub-branches: Tất cả | Character | Open World -->
       <div class="flex items-center justify-center mb-4">
         <div class="surface-panel inline-grid grid-cols-3 bg-white/92 backdrop-blur-md p-1.5 rounded-2xl border border-sky-200/90 shadow-md gap-1.5 w-full sm:w-auto">
           <button id="branchAllBtn" type="button" class="px-3 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-center transition bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-sm">
-            🌊 Tất cả (<span id="branchAllCount">11</span>)
+            🌊 Tất cả (<span id="branchAllCount">52</span>)
           </button>
           <button id="branchCharBtn" type="button" class="px-3 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-center transition text-ocean-800 hover:bg-sky-50">
-            🎭 Character (<span id="branchCharCount">8</span>)
+            🎭 Character (<span id="branchCharCount">30</span>)
           </button>
           <button id="branchOwBtn" type="button" class="px-3 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-center transition text-ocean-800 hover:bg-sky-50">
-            🌍 Open World (<span id="branchOwCount">3</span>)
+            🌍 Open World (<span id="branchOwCount">22</span>)
           </button>
         </div>
       </div>
@@ -617,20 +1438,20 @@
       <!-- Collapsible Search & Multi-Tag Filter Panel -->
       <section aria-label="Tìm kiếm và bộ lọc Chat" class="surface-panel bg-white/92 backdrop-blur-md rounded-3xl border border-sky-200/90 shadow-lg shadow-sky-200/40 p-3.5 sm:p-4 mb-7">
         <div class="flex items-center justify-between gap-2">
-          <button id="toggleFilterPanelBtn" type="button" aria-expanded="false" aria-controls="filterPanelBody" class="flex-1 flex items-center justify-between gap-2 px-2 py-1 rounded-2xl hover:bg-sky-50/80 transition text-left">
+          <button id="toggleFilterPanelBtn" type="button" aria-expanded="true" aria-controls="filterPanelBody" class="flex-1 flex items-center justify-between gap-2 px-2 py-1 rounded-2xl hover:bg-sky-50/80 transition text-left">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-base" aria-hidden="true">🔍</span>
               <span class="text-sm sm:text-base font-bold text-ocean-900">Tìm kiếm &amp; Chọn nhiều Tag</span>
               <span id="filterActiveBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-100 text-ocean-800 truncate"></span>
             </div>
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-sky-100/90 text-sky-700 shrink-0">
-              <span id="filterToggleText">Mở ra</span>
-              <svg id="filterChevron" class="w-4 h-4 transition-transform duration-200 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>
+              <span id="filterToggleText">Thu gọn</span>
+              <svg id="filterChevron" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>
             </span>
           </button>
         </div>
 
-        <div id="filterPanelBody" class="mt-3 pt-3 border-t border-sky-100 hidden">
+        <div id="filterPanelBody" class="mt-3 pt-3 border-t border-sky-100">
           <div class="flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
               <svg class="w-5 h-5 text-sky-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -661,7 +1482,7 @@
       </section>
 
       <div class="flex items-center justify-between gap-3 mb-5 px-1">
-        <p id="resultSummary" class="text-sm font-semibold text-ocean-700">Tất cả 11 mục trong mục Chat</p>
+        <p id="resultSummary" class="text-sm font-semibold text-ocean-700">Tất cả 52 mục trong mục Chat</p>
         <button id="resetFiltersBtn" type="button" class="hidden text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-800 underline underline-offset-4">
           Xóa bộ lọc
         </button>
@@ -723,13 +1544,13 @@
       </section>
 
       <div class="flex items-center justify-between gap-3 mb-5 px-1">
-        <p id="cmdResultSummary" class="text-sm font-semibold text-ocean-700">Tất cả 0 lệnh trong kho</p>
+        <p id="cmdResultSummary" class="text-sm font-semibold text-ocean-700">Tất cả 21 lệnh trong kho</p>
         <button id="resetCmdFilterBtn" type="button" class="hidden text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-800 underline underline-offset-4">Xóa tìm kiếm</button>
       </div>
 
       <section id="cmdGrid" aria-label="Danh sách lệnh" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch"></section>
 
-      <div id="cmdEmptyState" class="surface-panel text-center py-14 px-6 bg-white/85 rounded-3xl border border-dashed border-sky-300">
+      <div id="cmdEmptyState" class="surface-panel text-center py-14 px-6 bg-white/85 rounded-3xl border border-dashed border-sky-300 hidden">
         <div class="text-4xl mb-3">📜</div>
         <h2 id="cmdEmptyTitle" class="text-lg font-bold text-ocean-900">Chưa có lệnh nào</h2>
         <p id="cmdEmptyDesc" class="text-sm text-ocean-700 mt-1 max-w-md mx-auto">Thêm tên lệnh và nội dung lệnh để lưu trữ và copy nhanh bất cứ lúc nào.</p>
@@ -758,13 +1579,13 @@
       </section>
 
       <div class="flex items-center justify-between gap-3 mb-5 px-1">
-        <p id="outfitResultSummary" class="text-sm font-semibold text-ocean-700">Tất cả 0 trang phục trong bộ sưu tập</p>
+        <p id="outfitResultSummary" class="text-sm font-semibold text-ocean-700">Tất cả 31 trang phục trong bộ sưu tập</p>
         <button id="resetOutfitFilterBtn" type="button" class="hidden text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-800 underline underline-offset-4">Xóa tìm kiếm</button>
       </div>
 
       <section id="outfitGrid" aria-label="Danh sách trang phục" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"></section>
 
-      <div id="outfitEmptyState" class="surface-panel text-center py-14 px-6 bg-white/85 rounded-3xl border border-dashed border-sky-300">
+      <div id="outfitEmptyState" class="surface-panel text-center py-14 px-6 bg-white/85 rounded-3xl border border-dashed border-sky-300 hidden">
         <div class="text-4xl mb-3">👗</div>
         <h2 id="outfitEmptyTitle" class="text-lg font-bold text-ocean-900">Chưa có trang phục nào</h2>
         <p id="outfitEmptyDesc" class="text-sm text-ocean-700 mt-1 max-w-md mx-auto">Tải ảnh trang phục lên kèm mô tả trang phục để dễ xem lại và copy nhanh.</p>
@@ -775,8 +1596,22 @@
       </div>
     </div>
 
-    <!-- ===================== SECTION 4: MỤC PROFILE (CHIA NHỎ CHI TIẾT) ===================== -->
-    <div id="profileSection" class="hidden">
+    <!-- ===================== SECTION 4: MỤC PROFILE (USER + QUAN HỆ) ===================== -->
+    <div id="profileSection" class="">
+      <!-- Profile Sub-tabs: User | Quan hệ -->
+      <div class="flex items-center justify-center mb-5">
+        <div class="surface-panel inline-grid grid-cols-2 bg-white/92 backdrop-blur-md p-1.5 rounded-2xl border border-sky-200/90 shadow-md gap-1.5 w-full sm:w-auto">
+          <button id="profileSubUserBtn" type="button" class="px-4 sm:px-6 py-2 rounded-xl text-xs sm:text-sm font-bold text-center transition bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-sm">
+            🪪 User (<span id="profileUserCount">0</span>)
+          </button>
+          <button id="profileSubRelBtn" type="button" class="px-4 sm:px-6 py-2 rounded-xl text-xs sm:text-sm font-bold text-center transition text-ocean-800 hover:bg-sky-50">
+            🗺️ Quan hệ (<span id="profileRelMapCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-SECTION 4A: USER PROFILE -->
+      <div id="profileUserSubSection" class="">
       <section aria-label="Tìm kiếm profile" class="surface-panel bg-white/92 backdrop-blur-md rounded-3xl border border-sky-200/90 shadow-lg shadow-sky-200/40 p-4 sm:p-5 mb-7">
         <div class="flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
@@ -806,6 +1641,80 @@
         <div class="mt-4 flex items-center justify-center gap-2.5">
           <button id="emptyAddProfileBtn" type="button" class="admin-only px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white text-sm font-semibold shadow-sm transition">+ Thêm Profile đầu tiên</button>
           <button id="emptyResetProfileBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-ocean-800 text-sm font-semibold transition">Xem tất cả profile</button>
+        </div>
+      </div>
+      </div>
+
+      <!-- SUB-SECTION 4B: QUAN HỆ (MAP / KHU VỰC / PHẢ HỆ NPC / DÂY QUAN HỆ) -->
+      <div id="profileRelSubSection" class="hidden">
+        <!-- Map Selector & Controls Panel -->
+        <section aria-label="Quản lý Map và dây quan hệ" class="surface-panel bg-white/92 backdrop-blur-md rounded-3xl border border-sky-200/90 shadow-lg shadow-sky-200/40 p-4 sm:p-5 mb-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <!-- Map Tabs -->
+            <div class="flex items-center gap-2 flex-wrap" id="relMapTabs" role="group" aria-label="Danh sách Map"></div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2 flex-wrap shrink-0">
+              <button id="toggleRelLinesBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-sky-50 hover:bg-sky-100 text-ocean-800 border border-sky-200 transition">
+                <span>🔗</span>
+                <span id="relLinesToggleText">Dây quan hệ: Bật</span>
+              </button>
+              <button id="toggleNpcAgeSortBtn" type="button" class="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-sky-50 hover:bg-sky-100 text-ocean-800 border border-sky-200 transition">
+                <span id="npcAgeSortText">⏳ Già → Trẻ</span>
+              </button>
+              <button id="openAddMapBtn" type="button" class="admin-only h-9 inline-flex items-center gap-1 px-3.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-sm transition">
+                + Tạo Map
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Map Toolbar (shown when a map exists) -->
+          <div id="activeMapToolbar" class="hidden mt-4 pt-3.5 border-t border-sky-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="activeMapTitle" class="text-lg sm:text-xl font-extrabold text-ocean-900"></h2>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-ocean-700" id="activeMapStats"></span>
+              </div>
+              <p id="activeMapDesc" class="text-xs sm:text-sm text-ocean-700 mt-0.5"></p>
+            </div>
+            <div class="admin-only flex items-center gap-1.5 flex-wrap shrink-0">
+              <button id="openAddRegionBtn" type="button" class="h-9 px-3 rounded-xl text-xs font-bold text-white bg-sky-500 hover:bg-sky-600 transition">+ Thêm Khu vực / Nước</button>
+              <button id="openAddRelationBtn" type="button" class="h-9 px-3 rounded-xl text-xs font-bold text-ocean-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 transition">🔗 + Dây quan hệ</button>
+              <button id="editActiveMapBtn" type="button" class="h-9 px-2.5 rounded-xl text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">✏️ Sửa Map</button>
+              <button id="deleteActiveMapBtn" type="button" class="h-9 px-2.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">🗑️ Xóa Map</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Empty State for Maps -->
+        <div id="relEmptyState" class="surface-panel text-center py-14 px-6 bg-white/85 rounded-3xl border border-dashed border-sky-300">
+          <div class="text-4xl mb-3">🗺️</div>
+          <h2 class="text-lg font-bold text-ocean-900">Chưa có Map / Sơ đồ quan hệ nào</h2>
+          <p class="text-sm text-ocean-700 mt-1 max-w-md mx-auto">Tạo Map để chia các khu vực / quốc gia / chủng tộc, sắp xếp nhân vật NPC theo lứa đời (màu sắc riêng, ⭐ phe tốt, 💀 phe xấu) và nối sợi dây quan hệ.</p>
+          <button id="emptyAddMapBtn" type="button" class="admin-only mt-4 px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 text-white text-sm font-semibold shadow-sm transition">
+            + Tạo Map đầu tiên
+          </button>
+        </div>
+
+        <!-- Map Stage with SVG Relationship Lines Overlay -->
+        <div id="relMapStage" class="hidden relative pb-4">
+          <svg id="relLinesSvg" class="absolute inset-0 w-full h-full pointer-events-none z-20 overflow-visible" aria-hidden="true"></svg>
+          <div id="relRegionsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 relative z-10 items-start"></div>
+
+          <!-- Empty Regions Hint -->
+          <div id="relNoRegionsHint" class="surface-panel hidden text-center py-10 px-6 bg-white/85 rounded-3xl border border-dashed border-sky-300">
+            <div class="text-3xl mb-2">🏝️</div>
+            <p class="text-sm font-bold text-ocean-900">Map này chưa có Khu vực / Nước nào</p>
+            <p class="text-xs text-ocean-700 mt-1">Bấm <strong>+ Thêm Khu vực / Nước</strong> ở trên để bắt đầu thêm địa hình và nhân vật NPC.</p>
+          </div>
+        </div>
+
+        <!-- Collapsible Relationship Strings Summary List -->
+        <div id="relListPanel" class="surface-panel hidden mt-6 bg-white/92 backdrop-blur-md rounded-3xl border border-sky-200/90 shadow-md p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-ocean-900">🔗 Danh sách sợi dây quan hệ (<span id="relListCount">0</span>)</h3>
+          </div>
+          <div id="relListContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
       </div>
     </div>
@@ -1156,6 +2065,14 @@
           <textarea id="pNotes" rows="3" placeholder="Thông tin bổ sung khác..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm"></textarea>
         </div>
 
+        <div class="soft-box p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label class="text-xs font-bold uppercase tracking-wide text-ocean-700">➕ Mục tự tạo thêm (không giới hạn)</label>
+            <button id="addProfileCustomFieldBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white bg-sky-500 hover:bg-sky-600 transition">+ Thêm mục</button>
+          </div>
+          <div id="profileCustomFieldsEditor" class="space-y-2"></div>
+        </div>
+
         <div class="pt-2 flex items-center justify-end gap-2.5">
           <button id="cancelProfileFormBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ocean-700 bg-sky-50 hover:bg-sky-100 transition">Hủy</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-sm transition">Lưu Profile</button>
@@ -1190,7 +2107,7 @@
   </div>
 
   <!-- Modal 9: Cloud Sync (Supabase) & Admin Login -->
-  <div id="cloudAdminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ocean-900/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cloudAdminTitle">
+  <div id="cloudAdminModal" class="fixed inset-0 z-50 items-center justify-center p-4 bg-ocean-900/55 backdrop-blur-sm hidden" role="dialog" aria-modal="true" aria-labelledby="cloudAdminTitle">
     <div class="modal-box bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-sky-200 p-5 sm:p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 id="cloudAdminTitle" class="text-xl font-extrabold text-ocean-900">☁️ Đồng Bộ Cloud &amp; Admin</h2>
@@ -1199,7 +2116,7 @@
 
       <div id="cloudStatusBanner" class="soft-box p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs sm:text-sm text-ocean-800 mb-4"><strong>Đã kết nối Cloud (Supabase):</strong> Bạn đang có toàn quyền Thêm / Sửa / Xóa trực tiếp.</div>
 
-      <form id="adminLoginForm" class="hidden space-y-3.5 mb-5">
+      <form id="adminLoginForm" class="space-y-3.5 mb-5 hidden">
         <h3 class="text-sm font-bold text-ocean-900">Đăng nhập quyền Admin để Thêm / Sửa / Xóa</h3>
         <div>
           <label for="adminEmail" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Email Admin</label>
@@ -1247,11 +2164,228 @@
     </div>
   </div>
 
+  <!-- Modal 10: Add / Edit Map -->
+  <div id="mapFormModal" class="fixed inset-0 z-50 items-center justify-center p-4 bg-ocean-900/55 backdrop-blur-sm hidden" role="dialog" aria-modal="true" aria-labelledby="mapFormModalTitle">
+    <div class="modal-box bg-white rounded-3xl max-w-md w-full shadow-2xl border border-sky-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="mapFormModalTitle" class="text-xl font-extrabold text-ocean-900">Tạo Map Mới</h2>
+        <button id="closeMapFormModalBtn" type="button" aria-label="Đóng" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-sky-100 text-ocean-800 font-bold transition">✕</button>
+      </div>
+      <form id="mapForm" class="space-y-4">
+        <div>
+          <label for="mName" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Tên Map / Nơi ở (tùy chọn)</label>
+          <input id="mName" type="text" placeholder="VD: Lục Địa Đại Dương, Học Viện A..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+        </div>
+        <div>
+          <label for="mDesc" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Mô tả ngắn (tùy chọn)</label>
+          <textarea id="mDesc" rows="3" placeholder="Bối cảnh chung của thế giới / phả hệ này..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm"></textarea>
+        </div>
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button id="cancelMapFormBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-ocean-700 bg-sky-50 hover:bg-sky-100 transition">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-sm transition">Lưu Map</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 11: Add / Edit Region (Khu vực / Nước / Chủng tộc) -->
+  <div id="regionFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ocean-900/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="regionFormModalTitle">
+    <div class="modal-box bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-sky-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="regionFormModalTitle" class="text-xl font-extrabold text-ocean-900">Thêm Khu Vực / Nước</h2>
+        <button id="closeRegionFormModalBtn" type="button" aria-label="Đóng" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-sky-100 text-ocean-800 font-bold transition">✕</button>
+      </div>
+      <form id="regionForm" class="space-y-3.5">
+        <div>
+          <label for="rName" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Tên khu vực / Nước / Gia tộc *</label>
+          <input id="rName" type="text" required="" placeholder="VD: Vương Quốc San Hô, Gia tộc Trần..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="rTerrain" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Địa hình (tùy chọn)</label>
+            <input id="rTerrain" type="text" placeholder="VD: Đảo nổi, Rừng băng..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+          <div>
+            <label for="rNature" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Bản chất (tùy chọn)</label>
+            <input id="rNature" type="text" placeholder="VD: Hòa bình, Hiếu chiến, Trung lập..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+        </div>
+        <div>
+          <label for="rTraits" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Đặc điểm (tùy chọn)</label>
+          <textarea id="rTraits" rows="2" placeholder="Đặc trưng văn hóa, chủng tộc, khí hậu..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm"></textarea>
+        </div>
+        <div>
+          <label for="rRole" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Vai trò (tùy chọn)</label>
+          <input id="rRole" type="text" placeholder="VD: Trung tâm thương mại, Nơi canh giữ phong ấn..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+        </div>
+        <div class="soft-box p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label class="text-xs font-bold uppercase tracking-wide text-ocean-700">➕ Mục tự tạo thêm (không giới hạn)</label>
+            <button id="addRegionCustomFieldBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white bg-sky-500 hover:bg-sky-600 transition">+ Thêm mục</button>
+          </div>
+          <div id="regionCustomFieldsEditor" class="space-y-2"></div>
+        </div>
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button id="cancelRegionFormBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-ocean-700 bg-sky-50 hover:bg-sky-100 transition">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-sm transition">Lưu Khu Vực</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 12: Add / Edit NPC / Nhân vật trong Khu vực -->
+  <div id="npcFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ocean-900/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="npcFormModalTitle">
+    <div class="modal-box bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-sky-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="npcFormModalTitle" class="text-xl font-extrabold text-ocean-900">Thêm Nhân Vật / NPC</h2>
+        <button id="closeNpcFormModalBtn" type="button" aria-label="Đóng" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-sky-100 text-ocean-800 font-bold transition">✕</button>
+      </div>
+      <form id="npcForm" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="nName" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Tên nhân vật *</label>
+            <input id="nName" type="text" required="" placeholder="Nhập tên..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+          <div>
+            <label for="nAlignment" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Phe phái</label>
+            <select id="nAlignment" class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm font-semibold">
+              <option value="neutral">Không chọn / Trung lập</option>
+              <option value="good">⭐ Phe tốt (icon sao)</option>
+              <option value="evil">💀 Phe xấu (icon đầu lâu)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Generation / Color coding -->
+        <div class="soft-box p-3 rounded-2xl bg-sky-50/60 border border-sky-200 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div>
+            <label for="nGenLabel" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Lứa / Đời (tùy chọn)</label>
+            <input id="nGenLabel" type="text" placeholder="VD: Đời Ông, Đời Cha, Đời Con..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+          <div>
+            <label for="nColor" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Màu phân biệt lứa/đời</label>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input id="nColor" type="color" value="#0ea5e9" class="w-10 h-9 rounded-lg border border-sky-200 cursor-pointer p-0.5 bg-white">
+              <div class="flex items-center gap-1.5" id="npcColorSwatches">
+                <button type="button" data-swatch="#f59e0b" title="Vàng kim (Đời lớn)" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#f59e0b"></button>
+                <button type="button" data-swatch="#0ea5e9" title="Xanh biển" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#0ea5e9"></button>
+                <button type="button" data-swatch="#10b981" title="Xanh ngọc" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#10b981"></button>
+                <button type="button" data-swatch="#ec4899" title="Hồng" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#ec4899"></button>
+                <button type="button" data-swatch="#8b5cf6" title="Tím" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#8b5cf6"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="nGender" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Giới tính</label>
+            <input id="nGender" type="text" placeholder="Nam / Nữ..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+          <div>
+            <label for="nAge" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Tuổi</label>
+            <input id="nAge" type="text" placeholder="VD: 65, 24..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="nNickname" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Biệt danh</label>
+            <input id="nNickname" type="text" placeholder="Biệt danh..." class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="nIdentity" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Thân phận</label>
+            <input id="nIdentity" type="text" placeholder="VD: Gia chủ, Hoàng tử, Gián điệp..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+          <div>
+            <label for="nRealm" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Cảnh giới / Nghề / Ngành học</label>
+            <input id="nRealm" type="text" placeholder="VD: Nguyên Anh, Bác sĩ, Ngành Luật..." class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm">
+          </div>
+        </div>
+
+        <div class="soft-box p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label class="text-xs font-bold uppercase tracking-wide text-ocean-700">➕ Mục tự tạo thêm (không giới hạn)</label>
+            <button id="addNpcCustomFieldBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white bg-sky-500 hover:bg-sky-600 transition">+ Thêm mục</button>
+          </div>
+          <div id="npcCustomFieldsEditor" class="space-y-2"></div>
+        </div>
+
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button id="cancelNpcFormBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-ocean-700 bg-sky-50 hover:bg-sky-100 transition">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-sm transition">Lưu Nhân Vật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 13: NPC Full Detail -->
+  <div id="npcDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ocean-900/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="npcDetailTitle">
+    <div class="modal-box bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-sky-200 p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="npcDetailGenBadge" class="hidden inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-white mb-1.5"></span>
+          <h2 id="npcDetailTitle" class="text-xl sm:text-2xl font-extrabold text-ocean-900"></h2>
+          <p id="npcDetailRegionName" class="text-xs font-semibold text-sky-600 mt-0.5"></p>
+        </div>
+        <button id="closeNpcDetailModalBtn" type="button" aria-label="Đóng" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-sky-100 text-ocean-800 font-bold transition shrink-0">✕</button>
+      </div>
+      <div id="npcDetailFields" class="mt-4 space-y-2"></div>
+      <div id="npcDetailRelations" class="hidden mt-4 pt-3.5 border-t border-sky-100">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-600 mb-2">🔗 Mối quan hệ</h3>
+        <div id="npcDetailRelationsList" class="space-y-1.5"></div>
+      </div>
+      <div class="admin-only mt-5 pt-4 border-t border-sky-100 flex items-center justify-end gap-2">
+        <button id="npcDetailEditBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">✏️ Sửa</button>
+        <button id="npcDetailDeleteBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition">🗑️ Xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 14: Add Relationship Line (Sợi dây quan hệ) -->
+  <div id="relationFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ocean-900/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="relationFormModalTitle">
+    <div class="modal-box bg-white rounded-3xl max-w-md w-full shadow-2xl border border-sky-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="relationFormModalTitle" class="text-xl font-extrabold text-ocean-900">🔗 Thêm Sợi Dây Quan Hệ</h2>
+        <button id="closeRelationFormModalBtn" type="button" aria-label="Đóng" class="w-8 h-8 rounded-full bg-sky-50 hover:bg-sky-100 text-ocean-800 font-bold transition">✕</button>
+      </div>
+      <form id="relationForm" class="space-y-3.5">
+        <div>
+          <label for="relFromSelect" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Nhân vật 1 *</label>
+          <select id="relFromSelect" required="" class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white text-sm font-semibold"></select>
+        </div>
+        <div>
+          <label for="relToSelect" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Nhân vật 2 *</label>
+          <select id="relToSelect" required="" class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white text-sm font-semibold"></select>
+        </div>
+        <div>
+          <label for="relLabelInput" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Mối quan hệ (chữ nhỏ bên dây — tùy chọn)</label>
+          <input id="relLabelInput" type="text" placeholder="VD: Phụ tử, Kẻ thù, Sư đồ, Đồng minh..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/50 focus:bg-white text-sm">
+        </div>
+        <div>
+          <label for="relColorInput" class="block text-xs font-bold uppercase tracking-wide text-ocean-700 mb-1">Màu sợi dây</label>
+          <div class="flex items-center gap-2">
+            <input id="relColorInput" type="color" value="#0ea5e9" class="w-10 h-9 rounded-lg border border-sky-200 cursor-pointer p-0.5 bg-white">
+            <button type="button" data-rel-swatch="#0ea5e9" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#0ea5e9"></button>
+            <button type="button" data-rel-swatch="#f43f5e" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#f43f5e"></button>
+            <button type="button" data-rel-swatch="#f59e0b" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#f59e0b"></button>
+            <button type="button" data-rel-swatch="#10b981" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#10b981"></button>
+            <button type="button" data-rel-swatch="#a855f7" class="w-6 h-6 rounded-full border-2 border-white shadow" style="background:#a855f7"></button>
+          </div>
+        </div>
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button id="cancelRelationFormBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-ocean-700 bg-sky-50 hover:bg-sky-100 transition">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-sm transition">Nối Dây</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none transition-all duration-200 opacity-0 translate-y-3">
     <div class="px-4 py-2.5 rounded-2xl bg-ocean-900 text-white text-sm font-semibold shadow-xl border border-sky-400/40 flex items-center gap-2">
       <span>🌊</span>
-      <span id="toastMsg"></span>
+      <span id="toastMsg">Đăng nhập Admin thành công!</span>
     </div>
   </div>
 
@@ -1265,6 +2399,7 @@
     const DEFAULT_OUTFITS = [];
     const DEFAULT_PROFILES = [];
     const DEFAULT_COMMENTS = [];
+    const DEFAULT_MAPS = [];
   </script>
 
   <script>
@@ -1273,6 +2408,7 @@
     const OUTFIT_STORAGE_KEY = 'hali10_outfits_v1';
     const PROFILE_STORAGE_KEY = 'hali10_profiles_v1';
     const COMMENT_STORAGE_KEY = 'hali10_comments_v1';
+    const MAPS_STORAGE_KEY = 'hali10_maps_v1';
     const FAV_STORAGE_KEY = 'hali10_favs_v2';
     const CLOUD_CFG_STORAGE_KEY = 'hali10_cloud_cfg_v1';
     const THEME_STORAGE_KEY = 'hali10_theme_v1';
@@ -1364,6 +2500,11 @@
         const val = (p[f.key] || (f.key === 'notes' ? p.content : '') || '').trim();
         if (val) lines.push(`${f.label}: ${val}`);
       });
+      (p.customFields || []).forEach(cf => {
+        const lbl = (cf.label || '').trim();
+        const val = (cf.value || '').trim();
+        if (lbl && val) lines.push(`${lbl}: ${val}`);
+      });
       return lines.join('\n');
     }
 
@@ -1381,11 +2522,23 @@
     const state = {
       activeTab: 'char',
       chatBranch: 'all', // 'all' | 'character' | 'open_world'
+      profileSubTab: 'user', // 'user' | 'rel'
       characters: loadSaved(STORAGE_KEY, DEFAULT_CHARACTERS.map(c => ({ ...c, tags: [...(c.tags || [])] }))),
       commands: loadSaved(CMD_STORAGE_KEY, DEFAULT_COMMANDS.map(c => ({ ...c, tags: [...(c.tags || [])] }))),
       outfits: loadSaved(OUTFIT_STORAGE_KEY, DEFAULT_OUTFITS.map(o => ({ ...o, tags: [...(o.tags || [])] }))),
       profiles: loadSaved(PROFILE_STORAGE_KEY, DEFAULT_PROFILES.map(p => ({ ...p, tags: [...(p.tags || [])] }))),
       comments: loadSaved(COMMENT_STORAGE_KEY, DEFAULT_COMMENTS.slice()),
+      maps: loadSaved(MAPS_STORAGE_KEY, DEFAULT_MAPS.map(m => JSON.parse(JSON.stringify(m)))),
+      activeMapId: null,
+      showRelLines: true,
+      sortNpcByAge: true,
+      editingMapId: null,
+      pendingDeleteMapId: null,
+      editingRegionId: null,
+      activeNpcRegionId: null,
+      editingNpcId: null,
+      activeNpcDetail: null,
+      pendingDeleteNpc: null,
       favorites: new Set(loadSaved(FAV_STORAGE_KEY, [])),
       searchQuery: '',
       cmdSearchQuery: '',
@@ -1474,6 +2627,11 @@
     const profileFormModal = document.getElementById('profileFormModal');
     const profileDetailModal = document.getElementById('profileDetailModal');
     const cloudAdminModal = document.getElementById('cloudAdminModal');
+    const mapFormModal = document.getElementById('mapFormModal');
+    const regionFormModal = document.getElementById('regionFormModal');
+    const npcFormModal = document.getElementById('npcFormModal');
+    const npcDetailModal = document.getElementById('npcDetailModal');
+    const relationFormModal = document.getElementById('relationFormModal');
 
     // Toast & Copy
     let toastTimer = null;
@@ -1536,7 +2694,27 @@
       if (tab === 'char') addActionLabel.textContent = 'Thêm Chat';
       else if (tab === 'cmd') addActionLabel.textContent = 'Thêm Lệnh';
       else if (tab === 'outfit') addActionLabel.textContent = 'Thêm Đồ';
-      else addActionLabel.textContent = 'Thêm Profile';
+      else addActionLabel.textContent = state.profileSubTab === 'rel' ? 'Tạo Map' : 'Thêm Profile';
+      if (tab === 'profile' && state.profileSubTab === 'rel') {
+        requestAnimationFrame(drawRelationLines);
+      }
+    }
+
+    function switchProfileSubTab(sub) {
+      state.profileSubTab = sub;
+      const isUser = sub === 'user';
+      document.getElementById('profileUserSubSection').classList.toggle('hidden', !isUser);
+      document.getElementById('profileRelSubSection').classList.toggle('hidden', isUser);
+      const activeCls = 'px-4 sm:px-6 py-2 rounded-xl text-xs sm:text-sm font-bold text-center transition bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-sm';
+      const idleCls = 'px-4 sm:px-6 py-2 rounded-xl text-xs sm:text-sm font-bold text-center transition text-ocean-800 hover:bg-sky-50';
+      document.getElementById('profileSubUserBtn').className = isUser ? activeCls : idleCls;
+      document.getElementById('profileSubRelBtn').className = !isUser ? activeCls : idleCls;
+      if (state.activeTab === 'profile') {
+        addActionLabel.textContent = isUser ? 'Thêm Profile' : 'Tạo Map';
+      }
+      if (!isUser) {
+        renderRelSection();
+      }
     }
 
     function setChatBranch(branch) {
@@ -1555,6 +2733,8 @@
       statCmds.textContent = state.commands.length;
       statOutfits.textContent = state.outfits.length;
       statProfiles.textContent = state.profiles.length;
+      document.getElementById('profileUserCount').textContent = state.profiles.length;
+      document.getElementById('profileRelMapCount').textContent = state.maps.length;
       statFavs.textContent = state.favorites.size;
 
       const charCount = state.characters.filter(c => (c.category || 'character') === 'character').length;
@@ -2001,9 +3181,14 @@
           ? `<div class="flex flex-wrap gap-1.5 mt-2">${p.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-ocean-700">#${escapeHtml(t)}</span>`).join('')}</div>`
           : '';
 
-        const filledFields = PROFILE_FIELDS
-          .map(f => ({ ...f, val: (p[f.key] || (f.key === 'notes' ? p.content : '') || '').trim() }))
-          .filter(f => f.val);
+        const filledFields = [
+          ...PROFILE_FIELDS
+            .map(f => ({ ...f, val: (p[f.key] || (f.key === 'notes' ? p.content : '') || '').trim() }))
+            .filter(f => f.val),
+          ...(p.customFields || [])
+            .filter(cf => (cf.label || '').trim() && (cf.value || '').trim())
+            .map(cf => ({ icon: '🔹', label: cf.label.trim(), val: cf.value.trim() }))
+        ];
 
         const previewHtml = filledFields.slice(0, 4).map(f => `
           <div class="text-xs text-ocean-900 leading-relaxed line-clamp-1">
@@ -2040,6 +3225,437 @@
       }).join('');
     }
 
+    // ==================== SHARED UNLIMITED CUSTOM FIELDS EDITOR ====================
+    function addCustomFieldRow(containerId, label = '', value = '') {
+      const container = document.getElementById(containerId);
+      const row = document.createElement('div');
+      row.className = 'custom-field-row grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center';
+      row.innerHTML = `
+        <input type="text" class="cf-label sm:col-span-4 px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs font-semibold" placeholder="Tên mục (VD: Vũ khí)" value="${escapeHtml(label)}" />
+        <input type="text" class="cf-value sm:col-span-7 px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs" placeholder="Nội dung..." value="${escapeHtml(value)}" />
+        <button type="button" class="cf-remove sm:col-span-1 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition" title="Xóa mục">✕</button>
+      `;
+      row.querySelector('.cf-remove').addEventListener('click', () => row.remove());
+      container.appendChild(row);
+    }
+
+    function readCustomFields(containerId) {
+      const out = [];
+      document.querySelectorAll(`#${containerId} .custom-field-row`).forEach(row => {
+        const label = row.querySelector('.cf-label').value.trim();
+        const value = row.querySelector('.cf-value').value.trim();
+        if (label || value) out.push({ label: label || 'Mục khác', value });
+      });
+      return out;
+    }
+
+    // ==================== PROFILE -> QUAN HỆ (MAPS, REGIONS, NPCS, RELATIONS) ====================
+    function getActiveMap() {
+      if (!state.maps.length) return null;
+      let m = state.maps.find(item => item.id === state.activeMapId);
+      if (!m) {
+        m = state.maps[0];
+        state.activeMapId = m.id;
+      }
+      return m;
+    }
+
+    function parseAgeNumber(ageStr) {
+      const match = String(ageStr || '').match(/\d+(\.\d+)?/);
+      return match ? parseFloat(match[0]) : -1;
+    }
+
+    function getAllNpcsInMap(mapObj) {
+      const list = [];
+      (mapObj.regions || []).forEach(reg => {
+        (reg.members || []).forEach(npc => {
+          list.push({ ...npc, _regionId: reg.id, _regionName: reg.name });
+        });
+      });
+      return list;
+    }
+
+    async function persistMap(mapObj) {
+      const ok = await cloudUpsertItem('rel_map', mapObj);
+      if (!ok) return false;
+      if (!state.cloudEnabled) saveLocal(MAPS_STORAGE_KEY, state.maps);
+      return true;
+    }
+
+    function renderRelSection() {
+      updateStats();
+      const tabsEl = document.getElementById('relMapTabs');
+      const toolbarEl = document.getElementById('activeMapToolbar');
+      const emptyEl = document.getElementById('relEmptyState');
+      const stageEl = document.getElementById('relMapStage');
+      const regionsGrid = document.getElementById('relRegionsGrid');
+      const noRegionsEl = document.getElementById('relNoRegionsHint');
+      const relListPanel = document.getElementById('relListPanel');
+
+      if (state.maps.length === 0) {
+        tabsEl.innerHTML = '<span class="text-xs font-semibold text-ocean-700">Chưa có Map nào</span>';
+        toolbarEl.classList.add('hidden');
+        stageEl.classList.add('hidden');
+        relListPanel.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      toolbarEl.classList.remove('hidden');
+      stageEl.classList.remove('hidden');
+
+      const activeMap = getActiveMap();
+      state.pendingDeleteMapId = null;
+      document.getElementById('deleteActiveMapBtn').textContent = '🗑️ Xóa Map';
+
+      tabsEl.innerHTML = state.maps.map(m => {
+        const active = m.id === activeMap.id;
+        return `<button type="button" data-select-map="${escapeHtml(m.id)}" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition border ${
+          active ? 'bg-sky-500 text-white border-sky-500 shadow-sm' : 'bg-sky-50 text-ocean-800 border-sky-200 hover:bg-sky-100'
+        }">🗺️ ${escapeHtml(m.name || 'Map chưa đặt tên')}</button>`;
+      }).join('');
+
+      const regions = activeMap.regions || [];
+      const totalNpcs = regions.reduce((acc, r) => acc + (r.members || []).length, 0);
+      const relations = activeMap.relations || [];
+
+      document.getElementById('activeMapTitle').textContent = activeMap.name || 'Bản đồ quan hệ';
+      document.getElementById('activeMapStats').textContent = `${regions.length} khu vực • ${totalNpcs} nhân vật`;
+      const descEl = document.getElementById('activeMapDesc');
+      descEl.textContent = activeMap.description || '';
+      descEl.classList.toggle('hidden', !(activeMap.description || '').trim());
+
+      if (regions.length === 0) {
+        regionsGrid.innerHTML = '';
+        noRegionsEl.classList.remove('hidden');
+      } else {
+        noRegionsEl.classList.add('hidden');
+        regionsGrid.innerHTML = regions.map(reg => {
+          // Only show non-empty region attributes
+          const regMeta = [
+            { label: 'Địa hình', val: reg.terrain, icon: '⛰️' },
+            { label: 'Đặc điểm', val: reg.traits, icon: '✨' },
+            { label: 'Vai trò', val: reg.role, icon: '🧭' },
+            { label: 'Bản chất', val: reg.nature, icon: '💎' },
+            ...(reg.customFields || []).map(cf => ({ label: cf.label, val: cf.value, icon: '🔹' }))
+          ].filter(item => (item.val || '').trim() !== '');
+
+          const regMetaHtml = regMeta.length
+            ? `<div class="mt-2.5 flex flex-wrap gap-1.5">${regMeta.map(m => `<span class="soft-box inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs bg-sky-50/90 border border-sky-200 text-ocean-900"><strong>${m.icon} ${escapeHtml(m.label)}:</strong> ${escapeHtml(m.val)}</span>`).join('')}</div>`
+            : '';
+
+          let members = [...(reg.members || [])];
+          if (state.sortNpcByAge) {
+            members.sort((a, b) => parseAgeNumber(b.age) - parseAgeNumber(a.age));
+          }
+
+          const membersHtml = members.length
+            ? `<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">${members.map(npc => {
+                const color = npc.color || '#0ea5e9';
+                const alignIcon = npc.alignment === 'good' ? '⭐' : (npc.alignment === 'evil' ? '💀' : '');
+                const quickParts = [];
+                if ((npc.gender || '').trim()) quickParts.push(npc.gender.trim());
+                if ((npc.age || '').trim()) quickParts.push(`${npc.age.trim()} tuổi`);
+                if ((npc.nickname || '').trim()) quickParts.push(`"${npc.nickname.trim()}"`);
+
+                const extraLines = [
+                  { label: 'Thân phận', val: npc.identity },
+                  { label: 'Cảnh giới/Nghề', val: npc.realmOrJob },
+                  ...(npc.customFields || []).map(cf => ({ label: cf.label, val: cf.value }))
+                ].filter(x => (x.val || '').trim() !== '');
+
+                return `
+                  <div data-npc-node="${escapeHtml(npc.id)}" data-open-npc="${escapeHtml(reg.id)}::${escapeHtml(npc.id)}" class="soft-box relative rounded-2xl p-3.5 bg-sky-50/85 border border-sky-200 hover:border-sky-400 transition cursor-pointer shadow-sm overflow-hidden" style="border-left: 5px solid ${escapeHtml(color)};">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        ${(npc.genLabel || '').trim() ? `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold text-white mb-1" style="background:${escapeHtml(color)};">${escapeHtml(npc.genLabel)}</span>` : ''}
+                        <h4 class="text-sm font-extrabold text-ocean-900 leading-snug break-words">
+                          ${alignIcon ? `<span class="mr-1" aria-hidden="true">${alignIcon}</span>` : ''}${escapeHtml(npc.name)}
+                        </h4>
+                      </div>
+                    </div>
+                    ${quickParts.length ? `<p class="text-[11px] font-semibold text-sky-700 mt-1">${escapeHtml(quickParts.join(' • '))}</p>` : ''}
+                    ${extraLines.slice(0, 2).map(el => `<p class="text-xs text-ocean-800 mt-1 line-clamp-1"><strong>${escapeHtml(el.label)}:</strong> ${escapeHtml(el.val)}</p>`).join('')}
+                    ${extraLines.length > 2 ? `<p class="text-[10px] font-semibold text-sky-600 mt-1">+ ${extraLines.length - 2} mục khác</p>` : ''}
+                  </div>
+                `;
+              }).join('')}</div>`
+            : `<p class="mt-3 text-xs text-ocean-700/75 italic">Chưa có nhân vật / NPC nào trong khu vực này.</p>`;
+
+          return `
+            <section class="sea-card rounded-3xl p-5 flex flex-col">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-lg font-extrabold text-ocean-900 leading-snug">📍 ${escapeHtml(reg.name)}</h3>
+                <div class="admin-only flex items-center gap-1 shrink-0">
+                  <button type="button" data-add-npc-reg="${escapeHtml(reg.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-sky-500 hover:bg-sky-600 transition">+ NPC</button>
+                  <button type="button" data-edit-reg="${escapeHtml(reg.id)}" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition" title="Sửa khu vực">✏️</button>
+                  <button type="button" data-del-reg="${escapeHtml(reg.id)}" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition" title="Xóa khu vực">🗑️</button>
+                </div>
+              </div>
+              ${regMetaHtml}
+              ${membersHtml}
+            </section>
+          `;
+        }).join('');
+      }
+
+      // Render Relations Summary List
+      const allNpcs = getAllNpcsInMap(activeMap);
+      const npcMap = new Map(allNpcs.map(n => [n.id, n]));
+      const validRels = relations.filter(r => npcMap.has(r.fromId) && npcMap.has(r.toId));
+      document.getElementById('relListCount').textContent = validRels.length;
+      if (validRels.length > 0) {
+        relListPanel.classList.remove('hidden');
+        document.getElementById('relListContainer').innerHTML = validRels.map(r => {
+          const a = npcMap.get(r.fromId);
+          const b = npcMap.get(r.toId);
+          const col = r.color || '#0ea5e9';
+          return `
+            <div class="soft-box px-3.5 py-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 flex-wrap text-xs sm:text-sm">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(col)}"></span>
+                <strong class="text-ocean-900">${escapeHtml(a.name)}</strong>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700">${escapeHtml(r.label || 'Liên kết')}</span>
+                <strong class="text-ocean-900">${escapeHtml(b.name)}</strong>
+              </div>
+              <button type="button" data-del-rel="${escapeHtml(r.id)}" class="admin-only shrink-0 px-2 py-1 rounded-lg text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition" title="Xóa dây quan hệ">✕</button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        relListPanel.classList.add('hidden');
+      }
+
+      requestAnimationFrame(drawRelationLines);
+    }
+
+    function drawRelationLines() {
+      const svg = document.getElementById('relLinesSvg');
+      const stage = document.getElementById('relMapStage');
+      if (!svg || !stage || stage.classList.contains('hidden')) return;
+      svg.innerHTML = '';
+      if (!state.showRelLines) return;
+
+      const activeMap = getActiveMap();
+      if (!activeMap || !(activeMap.relations || []).length) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      if (stageRect.width === 0 || stageRect.height === 0) return;
+      svg.setAttribute('viewBox', `0 0 ${stageRect.width} ${stageRect.height}`);
+
+      const pairCounter = new Map();
+      (activeMap.relations || []).forEach(rel => {
+        const elA = stage.querySelector(`[data-npc-node="${CSS.escape(rel.fromId)}"]`);
+        const elB = stage.querySelector(`[data-npc-node="${CSS.escape(rel.toId)}"]`);
+        if (!elA || !elB) return;
+
+        const rA = elA.getBoundingClientRect();
+        const rB = elB.getBoundingClientRect();
+        const x1 = rA.left - stageRect.left + rA.width / 2;
+        const y1 = rA.top - stageRect.top + rA.height / 2;
+        const x2 = rB.left - stageRect.left + rB.width / 2;
+        const y2 = rB.top - stageRect.top + rB.height / 2;
+
+        const pairKey = [rel.fromId, rel.toId].sort().join('|');
+        const idx = pairCounter.get(pairKey) || 0;
+        pairCounter.set(pairKey, idx + 1);
+
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const dist = Math.hypot(dx, dy) || 1;
+        const bend = (idx % 2 === 0 ? 1 : -1) * (28 + idx * 22);
+        const cx = (x1 + x2) / 2 - (dy / dist) * bend;
+        const cy = (y1 + y2) / 2 + (dx / dist) * bend;
+        const color = rel.color || '#0ea5e9';
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', color);
+        path.setAttribute('stroke-width', '2.4');
+        path.setAttribute('stroke-dasharray', '6 4');
+        path.setAttribute('opacity', '0.88');
+        svg.appendChild(path);
+
+        [[x1, y1], [x2, y2]].forEach(([px, py]) => {
+          const dot = document.createElementNS(ns, 'circle');
+          dot.setAttribute('cx', px);
+          dot.setAttribute('cy', py);
+          dot.setAttribute('r', '4');
+          dot.setAttribute('fill', color);
+          svg.appendChild(dot);
+        });
+
+        const labelText = (rel.label || '').trim();
+        if (labelText) {
+          const mx = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
+          const my = 0.25 * y1 + 0.5 * cy + 0.25 * y2;
+          const g = document.createElementNS(ns, 'g');
+          const approxW = Math.max(46, labelText.length * 6.8 + 18);
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', mx - approxW / 2);
+          rect.setAttribute('y', my - 11);
+          rect.setAttribute('width', approxW);
+          rect.setAttribute('height', 22);
+          rect.setAttribute('rx', 11);
+          rect.setAttribute('class', 'rel-label-bg');
+          rect.setAttribute('style', `stroke:${color}`);
+          const txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', mx);
+          txt.setAttribute('y', my + 3.5);
+          txt.setAttribute('text-anchor', 'middle');
+          txt.setAttribute('class', 'rel-label-text');
+          txt.textContent = labelText;
+          g.appendChild(rect);
+          g.appendChild(txt);
+          svg.appendChild(g);
+        }
+      });
+    }
+
+    function openMapFormModal(editId = null) {
+      state.editingMapId = editId;
+      document.getElementById('mapForm').reset();
+      if (editId) {
+        const m = state.maps.find(item => item.id === editId);
+        if (!m) return;
+        document.getElementById('mapFormModalTitle').textContent = 'Chỉnh Sửa Map';
+        document.getElementById('mName').value = m.name || '';
+        document.getElementById('mDesc').value = m.description || '';
+      } else {
+        document.getElementById('mapFormModalTitle').textContent = 'Tạo Map Mới';
+      }
+      openModal(mapFormModal);
+    }
+
+    function openRegionFormModal(editRegionId = null) {
+      const activeMap = getActiveMap();
+      if (!activeMap) { showToast('Hãy tạo một Map trước.'); return; }
+      state.editingRegionId = editRegionId;
+      document.getElementById('regionForm').reset();
+      document.getElementById('regionCustomFieldsEditor').innerHTML = '';
+      if (editRegionId) {
+        const reg = (activeMap.regions || []).find(r => r.id === editRegionId);
+        if (!reg) return;
+        document.getElementById('regionFormModalTitle').textContent = 'Chỉnh Sửa Khu Vực / Nước';
+        document.getElementById('rName').value = reg.name || '';
+        document.getElementById('rTerrain').value = reg.terrain || '';
+        document.getElementById('rNature').value = reg.nature || '';
+        document.getElementById('rTraits').value = reg.traits || '';
+        document.getElementById('rRole').value = reg.role || '';
+        (reg.customFields || []).forEach(cf => addCustomFieldRow('regionCustomFieldsEditor', cf.label, cf.value));
+      } else {
+        document.getElementById('regionFormModalTitle').textContent = 'Thêm Khu Vực / Nước';
+      }
+      openModal(regionFormModal);
+    }
+
+    function openNpcFormModal(regionId, editNpcId = null) {
+      const activeMap = getActiveMap();
+      if (!activeMap) return;
+      state.activeNpcRegionId = regionId;
+      state.editingNpcId = editNpcId;
+      document.getElementById('npcForm').reset();
+      document.getElementById('npcCustomFieldsEditor').innerHTML = '';
+      document.getElementById('nColor').value = '#0ea5e9';
+
+      if (editNpcId) {
+        const reg = (activeMap.regions || []).find(r => r.id === regionId);
+        const npc = reg ? (reg.members || []).find(n => n.id === editNpcId) : null;
+        if (!npc) return;
+        document.getElementById('npcFormModalTitle').textContent = 'Chỉnh Sửa Nhân Vật / NPC';
+        document.getElementById('nName').value = npc.name || '';
+        document.getElementById('nAlignment').value = npc.alignment || 'neutral';
+        document.getElementById('nGenLabel').value = npc.genLabel || '';
+        document.getElementById('nColor').value = npc.color || '#0ea5e9';
+        document.getElementById('nGender').value = npc.gender || '';
+        document.getElementById('nAge').value = npc.age || '';
+        document.getElementById('nNickname').value = npc.nickname || '';
+        document.getElementById('nIdentity').value = npc.identity || '';
+        document.getElementById('nRealm').value = npc.realmOrJob || '';
+        (npc.customFields || []).forEach(cf => addCustomFieldRow('npcCustomFieldsEditor', cf.label, cf.value));
+      } else {
+        document.getElementById('npcFormModalTitle').textContent = 'Thêm Nhân Vật / NPC';
+      }
+      openModal(npcFormModal);
+    }
+
+    function openNpcDetailModal(regionId, npcId) {
+      const activeMap = getActiveMap();
+      if (!activeMap) return;
+      const reg = (activeMap.regions || []).find(r => r.id === regionId);
+      const npc = reg ? (reg.members || []).find(n => n.id === npcId) : null;
+      if (!npc) return;
+
+      state.activeNpcDetail = { regionId, npcId };
+      state.pendingDeleteNpc = null;
+      document.getElementById('npcDetailDeleteBtn').textContent = '🗑️ Xóa';
+
+      const genBadge = document.getElementById('npcDetailGenBadge');
+      if ((npc.genLabel || '').trim()) {
+        genBadge.textContent = npc.genLabel;
+        genBadge.style.background = npc.color || '#0ea5e9';
+        genBadge.classList.remove('hidden');
+      } else {
+        genBadge.classList.add('hidden');
+      }
+
+      const alignIcon = npc.alignment === 'good' ? '⭐ ' : (npc.alignment === 'evil' ? '💀 ' : '');
+      document.getElementById('npcDetailTitle').textContent = alignIcon + npc.name;
+      document.getElementById('npcDetailRegionName').textContent = `📍 ${reg.name}`;
+
+      const rows = [
+        { label: 'Phe phái', val: npc.alignment === 'good' ? '⭐ Phe tốt' : (npc.alignment === 'evil' ? '💀 Phe xấu' : '') },
+        { label: 'Giới tính', val: npc.gender },
+        { label: 'Tuổi', val: npc.age },
+        { label: 'Biệt danh', val: npc.nickname },
+        { label: 'Thân phận', val: npc.identity },
+        { label: 'Cảnh giới / Nghề / Ngành học', val: npc.realmOrJob },
+        ...(npc.customFields || []).map(cf => ({ label: cf.label, val: cf.value }))
+      ].filter(r => (r.val || '').trim() !== '');
+
+      const fieldsEl = document.getElementById('npcDetailFields');
+      fieldsEl.innerHTML = rows.length
+        ? rows.map(r => `<div class="soft-box px-3.5 py-2.5 rounded-2xl bg-sky-50/85 border border-sky-200 text-sm"><span class="text-xs font-bold uppercase tracking-wide text-sky-700 block mb-0.5">${escapeHtml(r.label)}</span><p class="text-ocean-900 whitespace-pre-line break-words">${escapeHtml(r.val)}</p></div>`).join('')
+        : '<p class="text-xs text-ocean-700 italic">Chưa nhập thêm thông tin chi tiết.</p>';
+
+      const allNpcs = getAllNpcsInMap(activeMap);
+      const npcMap = new Map(allNpcs.map(n => [n.id, n]));
+      const myRels = (activeMap.relations || []).filter(r => r.fromId === npcId || r.toId === npcId);
+      const relWrap = document.getElementById('npcDetailRelations');
+      if (myRels.length) {
+        relWrap.classList.remove('hidden');
+        document.getElementById('npcDetailRelationsList').innerHTML = myRels.map(r => {
+          const otherId = r.fromId === npcId ? r.toId : r.fromId;
+          const other = npcMap.get(otherId);
+          if (!other) return '';
+          return `<div class="soft-box px-3 py-2 rounded-xl bg-sky-50/80 border border-sky-200 text-xs sm:text-sm flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(r.color || '#0ea5e9')}"></span><span class="font-bold text-ocean-900">${escapeHtml(other.name)}</span>${(r.label || '').trim() ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700">${escapeHtml(r.label)}</span>` : ''}</div>`;
+        }).join('');
+      } else {
+        relWrap.classList.add('hidden');
+      }
+      openModal(npcDetailModal);
+    }
+
+    function openRelationFormModal() {
+      const activeMap = getActiveMap();
+      if (!activeMap) return;
+      const allNpcs = getAllNpcsInMap(activeMap);
+      if (allNpcs.length < 2) {
+        showToast('Cần ít nhất 2 nhân vật / NPC trong Map để nối dây quan hệ.');
+        return;
+      }
+      const opts = allNpcs.map(n => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.name)} (${escapeHtml(n._regionName)})</option>`).join('');
+      document.getElementById('relFromSelect').innerHTML = opts;
+      document.getElementById('relToSelect').innerHTML = opts;
+      if (allNpcs.length >= 2) document.getElementById('relToSelect').selectedIndex = 1;
+      document.getElementById('relLabelInput').value = '';
+      document.getElementById('relColorInput').value = '#0ea5e9';
+      openModal(relationFormModal);
+    }
+
     function renderAll() {
       renderTags();
       renderCharGrid();
@@ -2047,6 +3663,7 @@
       renderCmdGrid();
       renderOutfitGrid();
       renderProfileGrid();
+      renderRelSection();
     }
 
     // ==================== IMAGE COMPRESSOR ====================
@@ -2256,8 +3873,11 @@
         document.getElementById('pStrengths').value = p.strengths || '';
         document.getElementById('pHabits').value = p.habits || '';
         document.getElementById('pNotes').value = p.notes || p.content || '';
+        document.getElementById('profileCustomFieldsEditor').innerHTML = '';
+        (p.customFields || []).forEach(cf => addCustomFieldRow('profileCustomFieldsEditor', cf.label, cf.value));
       } else {
         document.getElementById('profileFormModalTitle').textContent = 'Thêm Profile Mới';
+        document.getElementById('profileCustomFieldsEditor').innerHTML = '';
       }
       openModal(profileFormModal);
     }
@@ -2273,9 +3893,14 @@
         .map(t => `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-ocean-700">#${escapeHtml(t)}</span>`)
         .join('');
 
-      const sections = PROFILE_FIELDS
-        .map(f => ({ ...f, val: (p[f.key] || (f.key === 'notes' ? p.content : '') || '').trim() }))
-        .filter(f => f.val);
+      const sections = [
+        ...PROFILE_FIELDS
+          .map(f => ({ ...f, val: (p[f.key] || (f.key === 'notes' ? p.content : '') || '').trim() }))
+          .filter(f => f.val),
+        ...(p.customFields || [])
+          .filter(cf => (cf.label || '').trim() && (cf.value || '').trim())
+          .map((cf, i) => ({ key: 'custom_' + i, icon: '🔹', label: cf.label.trim(), val: cf.value.trim() }))
+      ];
 
       const container = document.getElementById('profileDetailSections');
       if (sections.length === 0) {
@@ -2350,7 +3975,7 @@
           .select('id, type, data, created_at')
           .order('created_at', { ascending: false });
         if (error) throw error;
-        const chars = [], cmds = [], outfits = [], profiles = [], comments = [];
+        const chars = [], cmds = [], outfits = [], profiles = [], comments = [], maps = [];
         (data || []).forEach(row => {
           const item = { ...(row.data || {}), id: row.id };
           if (row.type === 'char') chars.push(item);
@@ -2358,12 +3983,14 @@
           else if (row.type === 'outfit') outfits.push(item);
           else if (row.type === 'profile') profiles.push(item);
           else if (row.type === 'comment') comments.push(item);
+          else if (row.type === 'rel_map') maps.push(item);
         });
         state.characters = chars;
         state.commands = cmds;
         state.outfits = outfits;
         state.profiles = profiles;
         state.comments = comments;
+        state.maps = maps;
         renderAll();
       } catch (err) {
         showToast('Không tải được dữ liệu Cloud: ' + (err.message || 'Lỗi kết nối'));
@@ -2435,9 +4062,10 @@
         const outfitsJson = state.cloudEnabled ? '[]' : JSON.stringify(state.outfits, null, 2).replace(/<\/script/gi, '<\\/script');
         const profilesJson = state.cloudEnabled ? '[]' : JSON.stringify(state.profiles, null, 2).replace(/<\/script/gi, '<\\/script');
         const commentsJson = state.cloudEnabled ? '[]' : JSON.stringify(state.comments, null, 2).replace(/<\/script/gi, '<\\/script');
-        dataScript.textContent = `\n    const SUPABASE_CONFIG = ${cfgJson};\n    const DEFAULT_CHARACTERS = ${charsJson};\n    const DEFAULT_COMMANDS = ${cmdsJson};\n    const DEFAULT_OUTFITS = ${outfitsJson};\n    const DEFAULT_PROFILES = ${profilesJson};\n    const DEFAULT_COMMENTS = ${commentsJson};\n  `;
+        const mapsJson = state.cloudEnabled ? '[]' : JSON.stringify(state.maps, null, 2).replace(/<\/script/gi, '<\\/script');
+        dataScript.textContent = `\n    const SUPABASE_CONFIG = ${cfgJson};\n    const DEFAULT_CHARACTERS = ${charsJson};\n    const DEFAULT_COMMANDS = ${cmdsJson};\n    const DEFAULT_OUTFITS = ${outfitsJson};\n    const DEFAULT_PROFILES = ${profilesJson};\n    const DEFAULT_COMMENTS = ${commentsJson};\n    const DEFAULT_MAPS = ${mapsJson};\n  `;
       }
-      ['charGrid', 'tagBar', 'cmdGrid', 'outfitGrid', 'profileGrid', 'globalCommentList'].forEach(id => {
+      ['charGrid', 'tagBar', 'cmdGrid', 'outfitGrid', 'profileGrid', 'globalCommentList', 'relRegionsGrid', 'relMapTabs', 'relListContainer'].forEach(id => {
         const el = clone.querySelector('#' + id);
         if (el) el.innerHTML = '';
       });
@@ -2471,6 +4099,7 @@
       if (state.activeTab === 'char') openFormModal(null);
       else if (state.activeTab === 'cmd') openCmdFormModal(null);
       else if (state.activeTab === 'outfit') openOutfitFormModal(null);
+      else if (state.profileSubTab === 'rel') openMapFormModal(null);
       else openProfileFormModal(null);
     });
 
@@ -2835,6 +4464,12 @@
       const key = btn.getAttribute('data-copy-pfield');
       const p = state.profiles.find(item => item.id === state.activeProfileDetailId);
       if (!p) return;
+      if (key.startsWith('custom_')) {
+        const idx = parseInt(key.replace('custom_', ''), 10);
+        const cf = (p.customFields || []).filter(x => (x.label || '').trim() && (x.value || '').trim())[idx];
+        if (cf) copyText(cf.value.trim(), `Đã copy mục "${cf.label.trim()}"!`);
+        return;
+      }
       const fieldMeta = PROFILE_FIELDS.find(f => f.key === key);
       const val = (p[key] || (key === 'notes' ? p.content : '') || '').trim();
       if (val) copyText(val, `Đã copy mục "${fieldMeta ? fieldMeta.label : key}"!`);
@@ -2859,7 +4494,8 @@
         dislikes: document.getElementById('pDislikes').value.trim(),
         strengths: document.getElementById('pStrengths').value.trim(),
         habits: document.getElementById('pHabits').value.trim(),
-        notes: document.getElementById('pNotes').value.trim()
+        notes: document.getElementById('pNotes').value.trim(),
+        customFields: readCustomFields('profileCustomFieldsEditor')
       };
       if (!name) { showToast('Vui lòng nhập tên profile.'); return; }
       cloudUpsertItem('profile', item).then(ok => {
@@ -2978,6 +4614,8 @@
         addItems('outfit', DEFAULT_OUTFITS);
         addItems('profile', loadSaved(PROFILE_STORAGE_KEY, []));
         addItems('profile', DEFAULT_PROFILES);
+        addItems('rel_map', loadSaved(MAPS_STORAGE_KEY, []));
+        addItems('rel_map', DEFAULT_MAPS);
 
         const rows = Array.from(rowsMap.values());
         if (rows.length === 0) { showToast('Không tìm thấy dữ liệu cũ nào trên máy này.'); return; }
@@ -2994,10 +4632,270 @@
       }
     });
 
+    // Profile sub-tab & Custom field row buttons
+    document.getElementById('profileSubUserBtn').addEventListener('click', () => switchProfileSubTab('user'));
+    document.getElementById('profileSubRelBtn').addEventListener('click', () => switchProfileSubTab('rel'));
+    document.getElementById('addProfileCustomFieldBtn').addEventListener('click', () => addCustomFieldRow('profileCustomFieldsEditor'));
+    document.getElementById('addRegionCustomFieldBtn').addEventListener('click', () => addCustomFieldRow('regionCustomFieldsEditor'));
+    document.getElementById('addNpcCustomFieldBtn').addEventListener('click', () => addCustomFieldRow('npcCustomFieldsEditor'));
+
+    // Quan hệ Controls
+    document.getElementById('toggleRelLinesBtn').addEventListener('click', () => {
+      state.showRelLines = !state.showRelLines;
+      document.getElementById('relLinesToggleText').textContent = state.showRelLines ? 'Dây quan hệ: Bật' : 'Dây quan hệ: Tắt';
+      drawRelationLines();
+    });
+
+    document.getElementById('toggleNpcAgeSortBtn').addEventListener('click', () => {
+      state.sortNpcByAge = !state.sortNpcByAge;
+      document.getElementById('npcAgeSortText').textContent = state.sortNpcByAge ? '⏳ Già → Trẻ' : '📋 Thứ tự nhập';
+      renderRelSection();
+    });
+
+    document.getElementById('openAddMapBtn').addEventListener('click', () => openMapFormModal(null));
+    document.getElementById('emptyAddMapBtn').addEventListener('click', () => openMapFormModal(null));
+    document.getElementById('editActiveMapBtn').addEventListener('click', () => { const m = getActiveMap(); if (m) openMapFormModal(m.id); });
+    document.getElementById('deleteActiveMapBtn').addEventListener('click', async (e) => {
+      const m = getActiveMap();
+      if (!m) return;
+      if (state.pendingDeleteMapId !== m.id) {
+        state.pendingDeleteMapId = m.id;
+        e.currentTarget.textContent = '⚠️ Xác nhận xóa?';
+        return;
+      }
+      if (!(await cloudDeleteItem(m.id))) return;
+      state.maps = state.maps.filter(x => x.id !== m.id);
+      state.activeMapId = state.maps.length ? state.maps[0].id : null;
+      state.pendingDeleteMapId = null;
+      if (!state.cloudEnabled) saveLocal(MAPS_STORAGE_KEY, state.maps);
+      renderRelSection();
+      showToast('Đã xóa Map');
+    });
+
+    document.getElementById('relMapTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-select-map]');
+      if (!btn) return;
+      state.activeMapId = btn.getAttribute('data-select-map');
+      renderRelSection();
+    });
+
+    document.getElementById('openAddRegionBtn').addEventListener('click', () => openRegionFormModal(null));
+    document.getElementById('openAddRelationBtn').addEventListener('click', openRelationFormModal);
+
+    // Regions & NPCs delegation
+    document.getElementById('relRegionsGrid').addEventListener('click', async (e) => {
+      const addNpcBtn = e.target.closest('button[data-add-npc-reg]');
+      if (addNpcBtn) { openNpcFormModal(addNpcBtn.getAttribute('data-add-npc-reg'), null); return; }
+
+      const editRegBtn = e.target.closest('button[data-edit-reg]');
+      if (editRegBtn) { openRegionFormModal(editRegBtn.getAttribute('data-edit-reg')); return; }
+
+      const delRegBtn = e.target.closest('button[data-del-reg]');
+      if (delRegBtn) {
+        const regId = delRegBtn.getAttribute('data-del-reg');
+        if (delRegBtn.getAttribute('data-confirm') !== '1') {
+          delRegBtn.setAttribute('data-confirm', '1');
+          delRegBtn.textContent = '⚠️?';
+          return;
+        }
+        const m = getActiveMap();
+        if (!m) return;
+        const removedNpcIds = new Set(((m.regions || []).find(r => r.id === regId)?.members || []).map(n => n.id));
+        m.regions = (m.regions || []).filter(r => r.id !== regId);
+        m.relations = (m.relations || []).filter(rel => !removedNpcIds.has(rel.fromId) && !removedNpcIds.has(rel.toId));
+        if (!(await persistMap(m))) return;
+        renderRelSection();
+        showToast('Đã xóa khu vực');
+        return;
+      }
+
+      const npcNode = e.target.closest('[data-open-npc]');
+      if (npcNode) {
+        const [regId, npcId] = npcNode.getAttribute('data-open-npc').split('::');
+        openNpcDetailModal(regId, npcId);
+      }
+    });
+
+    // Delete relation from summary list
+    document.getElementById('relListContainer').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-del-rel]');
+      if (!btn) return;
+      const m = getActiveMap();
+      if (!m) return;
+      const relId = btn.getAttribute('data-del-rel');
+      m.relations = (m.relations || []).filter(r => r.id !== relId);
+      if (!(await persistMap(m))) return;
+      renderRelSection();
+      showToast('Đã xóa sợi dây quan hệ');
+    });
+
+    // Map Form Modal
+    document.getElementById('closeMapFormModalBtn').addEventListener('click', () => closeModal(mapFormModal));
+    document.getElementById('cancelMapFormBtn').addEventListener('click', () => closeModal(mapFormModal));
+    mapFormModal.addEventListener('click', (e) => { if (e.target === mapFormModal) closeModal(mapFormModal); });
+    document.getElementById('mapForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('mName').value.trim() || `Map #${state.maps.length + 1}`;
+      const description = document.getElementById('mDesc').value.trim();
+      let target;
+      if (state.editingMapId) {
+        target = state.maps.find(m => m.id === state.editingMapId);
+        if (!target) return;
+        target.name = name;
+        target.description = description;
+      } else {
+        target = { id: 'map-' + Date.now(), name, description, regions: [], relations: [] };
+        state.maps = [...state.maps, target];
+        state.activeMapId = target.id;
+      }
+      if (!(await persistMap(target))) return;
+      closeModal(mapFormModal);
+      renderRelSection();
+      showToast(state.editingMapId ? 'Đã cập nhật Map!' : 'Đã tạo Map mới!');
+    });
+
+    // Region Form Modal
+    document.getElementById('closeRegionFormModalBtn').addEventListener('click', () => closeModal(regionFormModal));
+    document.getElementById('cancelRegionFormBtn').addEventListener('click', () => closeModal(regionFormModal));
+    regionFormModal.addEventListener('click', (e) => { if (e.target === regionFormModal) closeModal(regionFormModal); });
+    document.getElementById('regionForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const m = getActiveMap();
+      if (!m) return;
+      const name = document.getElementById('rName').value.trim();
+      if (!name) { showToast('Vui lòng nhập tên khu vực.'); return; }
+      const payload = {
+        name,
+        terrain: document.getElementById('rTerrain').value.trim(),
+        nature: document.getElementById('rNature').value.trim(),
+        traits: document.getElementById('rTraits').value.trim(),
+        role: document.getElementById('rRole').value.trim(),
+        customFields: readCustomFields('regionCustomFieldsEditor')
+      };
+      m.regions = m.regions || [];
+      if (state.editingRegionId) {
+        m.regions = m.regions.map(r => r.id === state.editingRegionId ? { ...r, ...payload } : r);
+      } else {
+        m.regions.push({ id: 'reg-' + Date.now(), ...payload, members: [] });
+      }
+      if (!(await persistMap(m))) return;
+      closeModal(regionFormModal);
+      renderRelSection();
+      showToast(state.editingRegionId ? 'Đã cập nhật khu vực!' : 'Đã thêm khu vực mới!');
+    });
+
+    // NPC Color Swatches & Form Modal
+    document.getElementById('npcColorSwatches').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-swatch]');
+      if (btn) document.getElementById('nColor').value = btn.getAttribute('data-swatch');
+    });
+    document.getElementById('closeNpcFormModalBtn').addEventListener('click', () => closeModal(npcFormModal));
+    document.getElementById('cancelNpcFormBtn').addEventListener('click', () => closeModal(npcFormModal));
+    npcFormModal.addEventListener('click', (e) => { if (e.target === npcFormModal) closeModal(npcFormModal); });
+    document.getElementById('npcForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const m = getActiveMap();
+      if (!m) return;
+      const reg = (m.regions || []).find(r => r.id === state.activeNpcRegionId);
+      if (!reg) return;
+      const name = document.getElementById('nName').value.trim();
+      if (!name) { showToast('Vui lòng nhập tên nhân vật.'); return; }
+      const npcData = {
+        id: state.editingNpcId || ('npc-' + Date.now()),
+        name,
+        alignment: document.getElementById('nAlignment').value || 'neutral',
+        genLabel: document.getElementById('nGenLabel').value.trim(),
+        color: document.getElementById('nColor').value || '#0ea5e9',
+        gender: document.getElementById('nGender').value.trim(),
+        age: document.getElementById('nAge').value.trim(),
+        nickname: document.getElementById('nNickname').value.trim(),
+        identity: document.getElementById('nIdentity').value.trim(),
+        realmOrJob: document.getElementById('nRealm').value.trim(),
+        customFields: readCustomFields('npcCustomFieldsEditor')
+      };
+      reg.members = reg.members || [];
+      if (state.editingNpcId) {
+        reg.members = reg.members.map(n => n.id === state.editingNpcId ? npcData : n);
+      } else {
+        reg.members.push(npcData);
+      }
+      if (!(await persistMap(m))) return;
+      closeModal(npcFormModal);
+      renderRelSection();
+      showToast(state.editingNpcId ? 'Đã cập nhật nhân vật!' : 'Đã thêm nhân vật mới!');
+    });
+
+    // NPC Detail Modal
+    document.getElementById('closeNpcDetailModalBtn').addEventListener('click', () => closeModal(npcDetailModal));
+    npcDetailModal.addEventListener('click', (e) => { if (e.target === npcDetailModal) closeModal(npcDetailModal); });
+    document.getElementById('npcDetailEditBtn').addEventListener('click', () => {
+      if (!state.activeNpcDetail) return;
+      const { regionId, npcId } = state.activeNpcDetail;
+      closeModal(npcDetailModal);
+      openNpcFormModal(regionId, npcId);
+    });
+    document.getElementById('npcDetailDeleteBtn').addEventListener('click', async (e) => {
+      if (!state.activeNpcDetail) return;
+      const { regionId, npcId } = state.activeNpcDetail;
+      if (state.pendingDeleteNpc !== npcId) {
+        state.pendingDeleteNpc = npcId;
+        e.currentTarget.textContent = '⚠️ Bấm lại để xóa';
+        return;
+      }
+      const m = getActiveMap();
+      if (!m) return;
+      const reg = (m.regions || []).find(r => r.id === regionId);
+      if (reg) reg.members = (reg.members || []).filter(n => n.id !== npcId);
+      m.relations = (m.relations || []).filter(r => r.fromId !== npcId && r.toId !== npcId);
+      if (!(await persistMap(m))) return;
+      state.pendingDeleteNpc = null;
+      closeModal(npcDetailModal);
+      renderRelSection();
+      showToast('Đã xóa nhân vật');
+    });
+
+    // Relation Form Modal
+    document.getElementById('relationFormModal').addEventListener('click', (e) => {
+      if (e.target === relationFormModal) closeModal(relationFormModal);
+      const sw = e.target.closest('button[data-rel-swatch]');
+      if (sw) document.getElementById('relColorInput').value = sw.getAttribute('data-rel-swatch');
+    });
+    document.getElementById('closeRelationFormModalBtn').addEventListener('click', () => closeModal(relationFormModal));
+    document.getElementById('cancelRelationFormBtn').addEventListener('click', () => closeModal(relationFormModal));
+    document.getElementById('relationForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const m = getActiveMap();
+      if (!m) return;
+      const fromId = document.getElementById('relFromSelect').value;
+      const toId = document.getElementById('relToSelect').value;
+      if (!fromId || !toId || fromId === toId) {
+        showToast('Hãy chọn 2 nhân vật khác nhau để nối dây quan hệ.');
+        return;
+      }
+      m.relations = m.relations || [];
+      m.relations.push({
+        id: 'rel-' + Date.now(),
+        fromId,
+        toId,
+        label: document.getElementById('relLabelInput').value.trim(),
+        color: document.getElementById('relColorInput').value || '#0ea5e9'
+      });
+      if (!(await persistMap(m))) return;
+      closeModal(relationFormModal);
+      renderRelSection();
+      showToast('Đã nối sợi dây quan hệ!');
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'profile' && state.profileSubTab === 'rel') {
+        requestAnimationFrame(drawRelationLines);
+      }
+    });
+
     // Escape closes any open modal
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        [detailModal, formModal, cmdFormModal, cmdDetailModal, outfitFormModal, outfitDetailModal, profileFormModal, profileDetailModal, cloudAdminModal].forEach(m => {
+        [detailModal, formModal, cmdFormModal, cmdDetailModal, outfitFormModal, outfitDetailModal, profileFormModal, profileDetailModal, cloudAdminModal, mapFormModal, regionFormModal, npcFormModal, npcDetailModal, relationFormModal].forEach(m => {
           if (!m.classList.contains('hidden')) closeModal(m);
         });
       }
